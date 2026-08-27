@@ -6,7 +6,9 @@
 
 ```txt
 请先阅读 README.md、AGENTS.md、docs/context.md、docs/architecture.md、docs/decisions.md、docs/todo.md，
-理解项目后再开始修改代码。完成后请更新 docs/decisions.md、docs/todo.md，如有必要新增 docs/sessions/YYYY-MM-DD.md。
+理解项目后再开始修改代码。完成并验证后请更新 docs/decisions.md、docs/todo.md，新增 docs/sessions/YYYY-MM-DD.md，
+使用 scripts/commit.sh 只提交本次任务涉及的路径；若涉及 Android/iOS 发布，继续阅读 docs/release.md，
+从真实产物读取版本并通过 v* Tag 触发 GitHub Release，不要把 Actions Artifact 当成 Release。
 ```
 
 

@@ -75,9 +75,21 @@
 3. 更新 `docs/todo.md`；只有满足验收标准并完成验证后，才可自动勾选对应待办。
 4. 如有重要技术选择，更新 `docs/decisions.md`。
 5. 如完成一次独立开发会话，新增或更新 `docs/sessions/YYYY-MM-DD.md`。
-6. 给出建议的 Git commit message。
+6. 执行 `git diff --check` 和必要的测试，然后检查 `git status` 与 `git diff`。
+7. 对实际修改任务自动创建 Git commit；只暂存本次任务涉及的明确路径，不得使用 `git add -A` 或把用户已有未提交改动带入提交。可使用 `scripts/commit.sh "commit message" <path>...`。
+8. 诊断、Review、方案讨论或用户明确要求只读时，不创建 commit；无法验证的修改保持未完成状态并说明原因。
+9. Git commit 不等于 push。只有用户明确要求推送、发布，或任务范围明确包含远程交付时，才 push 到远程。
 
-## 5. Output Format
+## 5. Android / iOS 构建与发布
+
+- 如果项目包含 Android 或 iOS 工程，优先使用 `.github/workflows/mobile-release.yml` 和 `docs/release.md` 中的约定，不要凭经验猜测模块、APK 路径或 Xcode Scheme。
+- 普通分支 push 只产生 GitHub Actions Artifact；只有推送 `v*` Tag，才允许执行 `publish-release` 创建 GitHub Release。
+- 发布前必须从实际构建产物读取版本：Android 读取 APK `versionName`，iOS 读取 `CFBundleShortVersionString`；Tag 版本默认必须一致。
+- Tag Release 默认要求签名可验证。没有 Android Release signing 或 iOS 分发签名时，不得把 Debug、未签名或本地产物宣称为正式 Release；如确需发布未签名包，必须显式配置并让文件名包含 `_unsigned`。
+- 用户明确要求发布时，先提交代码，再创建与应用版本一致的 annotated Tag，并推送分支和 Tag；推送 Tag 只是触发条件，仍需验证 Actions 的构建 Job、`publish-release` Job、Release asset 和 `SHA256SUMS`。
+- 需要证书、Profile、Keystore 或 Secrets 时，使用 GitHub Secrets/项目 signing hook，禁止把凭据写入仓库。
+
+## 6. Output Format
 
 每次完成任务后，输出：
 

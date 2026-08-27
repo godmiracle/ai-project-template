@@ -1,0 +1,240 @@
+name: Mobile Build and Release
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Detect mobile projects
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.platforms.outputs.android }}
+      android_gradlew: ${{ steps.platforms.outputs.android_gradlew }}
+      ios: ${{ steps.platforms.outputs.ios }}
+      mobile: ${{ steps.platforms.outputs.mobile }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Detect platforms
+        id: platforms
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          android=false
+          ios=false
+
+          android_gradlew="$(find . -path './.git' -prune -o -type f -name gradlew -print -quit)"
+          if [[ -n "$android_gradlew" ]]; then
+            android=true
+          fi
+
+          ios_project="$(find . -path './.git' -prune -o -type d \( -name '*.xcodeproj' -o -name '*.xcworkspace' \) -print -quit)"
+          if [[ -n "$ios_project" ]]; then
+            ios=true
+          fi
+
+          mobile=false
+          if [[ "$android" == true || "$ios" == true ]]; then
+            mobile=true
+          fi
+
+          printf 'android=%s\n' "$android" >> "$GITHUB_OUTPUT"
+          printf 'android_gradlew=%s\n' "$android_gradlew" >> "$GITHUB_OUTPUT"
+          printf 'ios=%s\n' "$ios" >> "$GITHUB_OUTPUT"
+          printf 'mobile=%s\n' "$mobile" >> "$GITHUB_OUTPUT"
+          echo "android=$android ios=$ios"
+
+  android:
+    name: Build Android APK
+    needs: detect
+    if: needs.detect.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_GRADLEW: ${{ vars.ANDROID_GRADLEW || needs.detect.outputs.android_gradlew || './gradlew' }}
+      ANDROID_BUILD_TASK: ${{ vars.ANDROID_BUILD_TASK || 'assembleRelease' }}
+      ANDROID_APK_PATH: ${{ vars.ANDROID_APK_PATH || '' }}
+      ANDROID_ARTIFACT_NAME: ${{ vars.ANDROID_ARTIFACT_NAME || github.event.repository.name }}
+      JAVA_VERSION: ${{ vars.JAVA_VERSION || '21' }}
+      REQUIRE_SIGNED_RELEASE: ${{ vars.REQUIRE_SIGNED_RELEASE || 'true' }}
+      REQUIRE_TAG_VERSION_MATCH: ${{ vars.REQUIRE_TAG_VERSION_MATCH || 'true' }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+          cache-dependency-path: |
+            **/gradle-wrapper.properties
+            **/*.gradle
+            **/*.gradle.kts
+
+      - name: Prepare Android signing (optional project hook)
+        shell: bash
+        run: |
+          if [[ -x scripts/ci/prepare-android-signing.sh ]]; then
+            scripts/ci/prepare-android-signing.sh
+          else
+            echo '未发现 Android signing hook，使用项目自身的 Gradle signing 配置。'
+          fi
+
+      - name: Build and validate APK
+        shell: bash
+        run: scripts/ci/build-android.sh
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-android
+          path: dist/android
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: Build iOS IPA
+    needs: detect
+    if: needs.detect.outputs.ios == 'true'
+    runs-on: ${{ vars.IOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    env:
+      IOS_WORKSPACE: ${{ vars.IOS_WORKSPACE || '' }}
+      IOS_PROJECT: ${{ vars.IOS_PROJECT || '' }}
+      IOS_SCHEME: ${{ vars.IOS_SCHEME || '' }}
+      IOS_CONFIGURATION: ${{ vars.IOS_CONFIGURATION || 'Release' }}
+      IOS_SIGNING_MODE: ${{ vars.IOS_SIGNING_MODE || 'unsigned' }}
+      IOS_ARTIFACT_NAME: ${{ vars.IOS_ARTIFACT_NAME || github.event.repository.name }}
+      REQUIRE_SIGNED_RELEASE: ${{ vars.REQUIRE_SIGNED_RELEASE || 'true' }}
+      REQUIRE_TAG_VERSION_MATCH: ${{ vars.REQUIRE_TAG_VERSION_MATCH || 'true' }}
+      APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+      APPLE_PROVISIONING_PROFILE_NAME: ${{ secrets.APPLE_PROVISIONING_PROFILE_NAME }}
+      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build and validate IPA
+        shell: bash
+        run: scripts/ci/build-ios.sh
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-ios
+          path: dist/ios
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [detect, android, ios]
+    if: >-
+      always() &&
+      needs.detect.result == 'success' &&
+      needs.detect.outputs.mobile == 'true' &&
+      startsWith(github.ref, 'refs/tags/v') &&
+      (needs.detect.outputs.android != 'true' || needs.android.result == 'success') &&
+      (needs.detect.outputs.ios != 'true' || needs.ios.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out tag
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: false
+
+      - name: Verify checksums and assemble Release assets
+        id: assets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          checksum_files=()
+          while IFS= read -r -d '' checksum; do
+            checksum_files+=("$checksum")
+          done < <(find release-assets -type f -name SHA256SUMS -print0)
+
+          if [[ ${#checksum_files[@]} -eq 0 ]]; then
+            echo '没有找到任何构建校验文件。' >&2
+            exit 1
+          fi
+
+          for checksum in "${checksum_files[@]}"; do
+            echo "Verifying $checksum"
+            (cd "$(dirname "$checksum")" && sha256sum -c SHA256SUMS)
+          done
+
+          release_dir="$RUNNER_TEMP/release-assets"
+          mkdir -p "$release_dir"
+          : > "$release_dir/SHA256SUMS"
+          asset_paths=()
+
+          while IFS= read -r -d '' source; do
+            name="${source##*/}"
+            target="$release_dir/$name"
+            if [[ -e "$target" ]]; then
+              echo "重复的 Release asset 文件名：$name" >&2
+              exit 1
+            fi
+            cp "$source" "$target"
+            (cd "$release_dir" && sha256sum "$name") >> "$release_dir/SHA256SUMS"
+            asset_paths+=("$target")
+          done < <(find release-assets -type f \( -name '*.apk' -o -name '*.ipa' \) -print0)
+
+          if [[ ${#asset_paths[@]} -eq 0 ]]; then
+            echo '没有找到 APK 或 IPA Release asset。' >&2
+            exit 1
+          fi
+
+          printf '%s\n' "${asset_paths[@]}" > "$RUNNER_TEMP/release-assets.list"
+          echo "asset_count=${#asset_paths[@]}" >> "$GITHUB_OUTPUT"
+          cat "$release_dir/SHA256SUMS"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mapfile -t assets < "$RUNNER_TEMP/release-assets.list"
+          assets+=("$RUNNER_TEMP/release-assets/SHA256SUMS")
+
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --generate-notes
+          fi

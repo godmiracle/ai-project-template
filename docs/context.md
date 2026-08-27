@@ -40,6 +40,9 @@
 | `src/` | 源码目录 |
 | `docs/` | 项目上下文和决策记录 |
 | `AGENTS.md` | AI Coding Agent 工作规则 |
+| `.github/workflows/mobile-release.yml` | Android/iOS 构建与 Tag Release 编排 |
+| `scripts/commit.sh` | 受控 Git commit 入口 |
+| `scripts/ci/` | APK/IPA 构建、版本和校验适配器 |
 
 ## Device / Environment Notes
 
