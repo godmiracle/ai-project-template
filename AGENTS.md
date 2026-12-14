@@ -1,104 +1,20 @@
-# AI Agent Instructions
+# AGENTS.md
 
-默认使用简体中文进行分析、说明、待办记录和最终总结；代码、命令、文件名及错误原文可保留英文。
+## 工作约定
+- 默认使用简体中文沟通及记录；代码、命令和技术术语可保留英文。
+- 按任务读取相关代码、配置和文档；项目目标与约束见 `README.md`，无需每次遍历所有文档。
+- 保留用户已有修改，避免无关重构、格式化或功能删除。重大架构调整、破坏性数据变更、新增重型依赖前先确认。
+- 遇到会实质影响结果的业务歧义时先确认；其余合理假设可直接执行并说明。
+- 不提交密钥或个人数据；涉及权限、隐私、账号、支付时明确风险。
 
-本文件是给 Codex / ChatGPT / Claude Code / Gemini CLI 等 AI Coding Agent 的项目规则。
+## 平台约束（按项目适用）
+- iOS/iPadOS/tvOS：优先 SwiftUI 与 Apple 原生框架，遵循现有架构和最低系统版本；默认公开 API，私有 API 仅在用户明确允许时使用，并记录发布风险。注意并发、生命周期及平台差异。
+- Web：沿用现有框架、类型系统和构建约定。
+- Android/KernelSU：注意 root、启动脚本、权限及 ROM 差异。
+- Agent/RAG：记录重要数据源和检索策略变更。
 
-## 1. Before Coding
-
-在修改任何代码之前，必须先阅读：
-
-1. `README.md`
-2. `docs/context.md`
-3. `docs/architecture.md`
-4. `docs/decisions.md`
-5. `docs/todo.md`
-6. 执行代码审查时额外阅读 `docs/review.md`
-
-如果这些文件不存在，先提醒用户是否需要创建。
-
-## 2. Working Principles
-
-- 不要急于修改代码，先理解项目目标、当前进度和限制。
-- 不要进行无关的大规模重构，除非用户明确要求。
-- 不要删除用户已有逻辑，除非能说明原因并获得确认。
-- 修改前先说明计划，修改后说明变更范围。
-- 不得顺手修改、格式化或重构与当前任务无关的代码。
-- 优先保持小步提交、小范围改动。
-- 遇到不确定的业务规则，先记录到 `docs/todo.md` 或向用户确认。
-- 涉及安全、隐私、支付、账号、系统权限时，必须说明风险和边界。
-
-## 3. Coding Rules
-
-请根据具体项目修改本节。
-
-### Default
-
-- Prefer simple, maintainable code.
-- Prefer explicit naming.
-- Add comments only where they clarify non-obvious behavior.
-- Keep formatting consistent with existing files.
-- Avoid introducing heavy dependencies without justification.
-
-### Frontend Projects
-
-- Prefer TypeScript when available.
-- Keep components small.
-- Avoid mixing business logic deeply inside UI components.
-- Respect existing lint/format rules.
-
-### Android / KernelSU Projects
-
-- Be careful with permissions, root behavior, boot scripts, and background services.
-- Do not assume APIs behave the same across OEM ROMs.
-- Record device-specific behavior in `docs/decisions.md` or `docs/context.md`.
-- Avoid hidden data collection. User-facing persistent notification or explicit disclosure is preferred when applicable.
-
-### iOS Projects
-
-- Respect Apple platform restrictions.
-- Do not rely on private APIs unless the project explicitly targets jailbreak / TrollStore / personal research.
-- Document App Store risk separately.
-
-### Agent / RAG Projects
-
-- Keep prompts versioned.
-- Record data source assumptions.
-- Do not silently change retrieval logic.
-
-## 4. After Coding
-
-完成修改后必须：
-
-1. 总结改动内容。
-2. 说明影响范围。
-3. 更新 `docs/todo.md`；只有满足验收标准并完成验证后，才可自动勾选对应待办。
-4. 如有重要技术选择，更新 `docs/decisions.md`。
-5. 如完成一次独立开发会话，新增或更新 `docs/sessions/YYYY-MM-DD.md`。
-6. 给出建议的 Git commit message。
-
-## 5. Output Format
-
-每次完成任务后，输出：
-
-```md
-## 本次修改
-
-- ...
-
-## 修改文件
-
-- ...
-
-## 决策与说明
-
-- ...
-
-## 验证结果
-
-- 未执行 / 已通过 / 失败
-
-## 后续事项
-
-- ...
-```
+## 验证与记录
+- 按改动范围执行必要构建、测试、静态检查或运行验证，并检查差异。不能执行时说明原因，不宣称通过。
+- 仅在实质变化时更新 README、`TODO.md` 或 `docs/decisions.md`。待办仅在对应验收满足且必要验证通过后勾选；未验证保留未完成并标注原因。
+- Review 默认先报告问题，不擅自修复；仅在用户要求修复时实施。按需参考 `docs/review.md`。
+- 完成后简要说明变更、验证结果和剩余风险；简单任务不强制固定输出格式或会话日志。

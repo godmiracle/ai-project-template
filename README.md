@@ -1,60 +1,33 @@
-# AI Project Template
+# AI Project Template V2
 
-一个面向 Codex / ChatGPT / Claude Code / Gemini CLI 的 AI Native 项目模板。
+面向个人多设备开发的轻量 AI Coding Agent 模板，适用于 Codex、Claude Code 等工具，优先照顾 Apple 平台项目，同时保留通用项目能力。
 
-## 目标
+## 使用方式
 
-- 统一多设备开发上下文
-- 保留 AI 沟通细节和技术决策
-- 让 Coding Agent 每次进入项目时先读文档再动代码
-- 提供中文化、可追踪、可自动更新待办的 Review 流程
-- 支持个人长期维护多个项目
+复制模板到新项目仓库，将本 README 改为实际项目说明，填写真实约束；源码遵循项目原生结构（例如 Xcode 工程），无需预建 `src/`。如工具不自动加载 AGENTS.md，可在其项目规则入口引用该文件。
 
-## 推荐使用方式
+- `AGENTS.md`：稳定的协作规则。
+- `README.md`：项目目标、环境与运行方式。
+- `TODO.md`：跨会话任务、验收和阻塞。
+- `docs/decisions.md`：重要技术选择及原因。
+- `docs/review.md`：按需使用的审查标准。
 
-1. 复制本模板作为新项目起点。
-2. 修改 `docs/context.md` 里的项目背景。
-3. 修改 `AGENTS.md` 里的技术栈和项目规则。
-4. 每次开发结束后更新：
-   - `docs/decisions.md`
-   - `docs/todo.md`
-   - `docs/sessions/YYYY-MM-DD.md`
+复杂项目再添加架构、发布记录、会话交接或脚本。不要重复维护能从代码或 Git 查到的信息。
 
-## 目录结构
+## 项目说明（创建实际项目后替换本节）
 
-```txt
-.
-├── AGENTS.md
-├── README.md
-├── docs/
-│   ├── architecture.md
-│   ├── changelog.md
-│   ├── context.md
-│   ├── decisions.md
-│   ├── prompts.md
-│   ├── review.md
-│   ├── todo.md
-│   └── sessions/
-├── scripts/
-└── src/
-```
+- 项目名称、目标与核心用户场景：待填写
+- 平台、最低系统版本、发布方式：待填写（例如 App Store / 个人侧载）
+- 技术栈、关键依赖与数据存储：待填写
+- 隐私、权限、网络及其他限制：待填写
+- 运行环境与设备差异：待填写
+- 构建、测试命令及 Xcode Scheme（如适用）：待填写
+- 关键模块与入口（不能从工程直观判断时）：待填写
 
+## 日常使用示例
 
-## AI Review 使用方式
+直接描述需求、约束与验收结果即可，例如：
 
-执行代码审查时，先让 Agent 阅读 `docs/review.md`。Review 结果应使用中文输出，并把可执行问题同步到 `docs/todo.md`。只有修改完成且通过对应验收后，才允许把待办自动勾选。
+> 增加本地收藏功能，支持重启后恢复，不新增第三方依赖。完成后验证构建和持久化行为。
 
-推荐提示词：
-
-```txt
-请先阅读 README.md、AGENTS.md、docs/context.md、docs/architecture.md、docs/decisions.md、docs/todo.md 和 docs/review.md，
-按 docs/review.md 对当前改动进行 Review。所有输出使用中文；每个问题给出编号、优先级、可信度、证据和验收标准；
-将可执行事项同步到 docs/todo.md，只有完成并验证通过后才能自动勾选。
-```
-
-## 给 Codex 的常用提示
-
-```txt
-请先阅读 README.md、AGENTS.md、docs/context.md、docs/architecture.md、docs/decisions.md、docs/todo.md，
-理解项目后再开始修改代码。完成后请更新 docs/decisions.md、docs/todo.md，如有必要新增 docs/sessions/YYYY-MM-DD.md。
-```
+> Review 当前改动，重点检查并发与数据丢失风险，将可执行问题加入 TODO，不直接修改代码。
